@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống phát hiện gian lận</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: #fff;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            color: #aaa;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        
+        input, select {
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+        
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            color: #fff;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result-card {
+            display: none;
+            text-align: center;
+        }
+        
+        .result-card.show {
+            display: block;
+        }
+        
+        .result-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+        
+        .result-fraud {
+            color: #ff4757;
+        }
+        
+        .result-normal {
+            color: #2ed573;
+        }
+        
+        .result-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .detail-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+        }
+        
+        .detail-label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .detail-value {
+            font-size: 24px;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+        
+        .confidence-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .error-message {
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid #ff4757;
+            color: #ff4757;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .preset-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        .preset-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .preset-btn.fraud {
+            border-color: #ff4757;
+            color: #ff4757;
+        }
+        
+        .preset-btn.normal {
+            border-color: #2ed573;
+            color: #2ed573;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 Hệ thống phát hiện gian lận</h1>
+        <p class="subtitle">Phân tích giao dịch bằng AI với mạng nơ-ron autoencoder</p>
+        
+        <div class="card">
+            <h3 style="margin-top: 0; color: #00d4ff;">Mẫu giao dịch nhanh</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn normal" onclick="loadPreset('normal1')">Bình thường - Tạp hóa</button>
+                <button class="preset-btn normal" onclick="loadPreset('normal2')">Bình thường - Nhà hàng</button>
+                <button class="preset-btn fraud" onclick="loadPreset('fraud1')">Nghi ngờ - Nước ngoài</button>
+                <button class="preset-btn fraud" onclick="loadPreset('fraud2')">Nghi ngờ - Số tiền lớn</button>
+                <button class="preset-btn fraud" onclick="loadPreset('fraud3')">Nghi ngờ - Mẫu bất thường</button>
+            </div>
+            
+            <form id="transactionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="Amount">Số tiền (USD)</label>
+                        <input type="number" id="Amount" name="Amount" step="0.01" min="0.01" value="85.50" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="Channel">Kênh</label>
+                        <select id="Channel" name="Channel" required>
+                            <option value="pos">POS (Điểm bán hàng)</option>
+                            <option value="online">Trực tuyến</option>
+                            <option value="atm">ATM</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="Device">Thiết bị</label>
+                        <select id="Device" name="Device" required>
+                            <option value="chip">Thẻ chip</option>
+                            <option value="mobile">Di động</option>
+                            <option value="web">Trình duyệt web</option>
+                            <option value="magstripe">Dải từ</option>
+                            <option value="contactless">Chạm không tiếp xúc</option>
+                            <option value="virtual_card">Thẻ ảo</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="MerchantCategory">Danh mục merchant</label>
+                        <select id="MerchantCategory" name="MerchantCategory" required>
+                            <option value="grocery">Tạp hóa</option>
+                            <option value="restaurant">Nhà hàng</option>
+                            <option value="fuel">Nhiên liệu</option>
+                            <option value="electronics">Điện tử</option>
+                            <option value="fashion">Thời trang</option>
+                            <option value="entertainment">Giải trí</option>
+                            <option value="travel">Du lịch</option>
+                            <option value="utilities">Tiện ích</option>
+                            <option value="health">Y tế</option>
+                            <option value="hotel">Khách sạn</option>
+                            <option value="airline">Hàng không</option>
+                            <option value="pharmacy">Nhà thuốc</option>
+                            <option value="jewelry">Trang sức</option>
+                            <option value="furniture">Nội thất</option>
+                            <option value="sports">Thể thao</option>
+                            <option value="books">Sách</option>
+                            <option value="gaming">Trò chơi</option>
+                            <option value="cosmetics">Mỹ phẩm</option>
+                            <option value="automotive">Ô tô</option>
+                            <option value="insurance">Bảo hiểm</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="City">Thành phố</label>
+                        <select id="City" name="City" required>
+                            <optgroup label="Hoa Kỳ">
+                                <option value="New York">New York</option>
+                                <option value="Los Angeles">Los Angeles</option>
+                                <option value="Chicago">Chicago</option>
+                                <option value="Houston">Houston</option>
+                                <option value="Phoenix">Phoenix</option>
+                                <option value="Philadelphia">Philadelphia</option>
+                                <option value="San Antonio">San Antonio</option>
+                                <option value="San Diego">San Diego</option>
+                                <option value="Dallas">Dallas</option>
+                                <option value="San Jose">San Jose</option>
+                                <option value="Austin">Austin</option>
+                                <option value="Seattle">Seattle</option>
+                                <option value="Denver">Denver</option>
+                                <option value="Boston">Boston</option>
+                                <option value="Miami">Miami</option>
+                                <option value="Atlanta">Atlanta</option>
+                                <option value="Las Vegas">Las Vegas</option>
+                                <option value="Portland">Portland</option>
+                                <option value="Detroit">Detroit</option>
+                                <option value="Minneapolis">Minneapolis</option>
+                            </optgroup>
+                            <optgroup label="Việt Nam">
+                                <option value="Ho Chi Minh City">TP. Hồ Chí Minh</option>
+                                <option value="Hanoi">Hà Nội</option>
+                                <option value="Da Nang">Đà Nẵng</option>
+                                <option value="Hai Phong">Hải Phòng</option>
+                                <option value="Can Tho">Cần Thơ</option>
+                                <option value="Bien Hoa">Biên Hòa</option>
+                                <option value="Nha Trang">Nha Trang</option>
+                                <option value="Hue">Huế</option>
+                                <option value="Vung Tau">Vũng Tàu</option>
+                                <option value="Da Lat">Đà Lạt</option>
+                            </optgroup>
+                            <optgroup label="Quốc tế">
+                                <option value="London">London</option>
+                                <option value="Paris">Paris</option>
+                                <option value="Tokyo">Tokyo</option>
+                                <option value="Sydney">Sydney</option>
+                                <option value="Toronto">Toronto</option>
+                                <option value="Singapore">Singapore</option>
+                                <option value="Hong Kong">Hong Kong</option>
+                                <option value="Dubai">Dubai</option>
+                                <option value="Seoul">Seoul</option>
+                                <option value="Bangkok">Bangkok</option>
+                                <option value="Mumbai">Mumbai</option>
+                                <option value="Berlin">Berlin</option>
+                                <option value="Amsterdam">Amsterdam</option>
+                                <option value="Madrid">Madrid</option>
+                                <option value="Rome">Rome</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="Country">Quốc gia</label>
+                        <select id="Country" name="Country" required>
+                            <option value="US">Hoa Kỳ</option>
+                            <option value="VN">Việt Nam</option>
+                            <option value="CA">Canada</option>
+                            <option value="GB">Vương quốc Anh</option>
+                            <option value="AU">Úc</option>
+                            <option value="SG">Singapore</option>
+                            <option value="JP">Nhật Bản</option>
+                            <option value="FR">Pháp</option>
+                            <option value="DE">Đức</option>
+                            <option value="KR">Hàn Quốc</option>
+                            <option value="TH">Thái Lan</option>
+                            <option value="IN">Ấn Độ</option>
+                            <option value="AE">UAE</option>
+                            <option value="NL">Hà Lan</option>
+                            <option value="ES">Tây Ban Nha</option>
+                            <option value="IT">Ý</option>
+                            <option value="HK">Hồng Kông</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="CardPresent">Có thẻ vật lý</label>
+                        <select id="CardPresent" name="CardPresent" required>
+                            <option value="1">Có</option>
+                            <option value="0">Không</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn" id="submitBtn">
+                    🔍 Phân tích giao dịch
+                </button>
+            </form>
+            
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+        
+        <div class="card result-card" id="resultCard">
+            <div id="resultIcon" class="result-icon"></div>
+            <div id="resultTitle" class="result-title"></div>
+            <p id="resultDesc" style="color: #888;"></p>
+            
+            <div class="result-details">
+                <div class="detail-box">
+                    <div class="detail-label">Sai số tái tạo</div>
+                    <div class="detail-value" id="errorValue">-</div>
+                </div>
+                <div class="detail-box">
+                    <div class="detail-label">Ngưỡng</div>
+                    <div class="detail-value" id="thresholdValue">-</div>
+                </div>
+                <div class="detail-box">
+                    <div class="detail-label">Độ tin cậy</div>
+                    <div class="detail-value" id="confidenceValue">-</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_URL = window.location.origin;
+        
+        // Preset data for quick testing
+        const presets = {
+            normal1: {
+                Amount: 45.99,
+                Channel: "pos",
+                Device: "chip",
+                MerchantCategory: "grocery",
+                City: "Chicago",
+                Country: "US",
+                CardPresent: 1
+            },
+            normal2: {
+                Amount: 32.50,
+                Channel: "pos",
+                Device: "chip",
+                MerchantCategory: "restaurant",
+                City: "Ho Chi Minh City",
+                Country: "VN",
+                CardPresent: 1
+            },
+            fraud1: {
+                Amount: 850.00,
+                Channel: "online",
+                Device: "web",
+                MerchantCategory: "electronics",
+                City: "Miami",
+                Country: "GB",
+                CardPresent: 0
+            },
+            fraud2: {
+                Amount: 2500.00,
+                Channel: "online",
+                Device: "web",
+                MerchantCategory: "jewelry",
+                City: "Tokyo",
+                Country: "JP",
+                CardPresent: 0
+            },
+            fraud3: {
+                Amount: 499.99,
+                Channel: "online",
+                Device: "magstripe",
+                MerchantCategory: "travel",
+                City: "Dubai",
+                Country: "AE",
+                CardPresent: 0
+            }
+        };
+        
+        function loadPreset(presetName) {
+            const preset = presets[presetName];
+            for (const [key, value] of Object.entries(preset)) {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = value;
+                }
+            }
+        }
+        
+        document.getElementById('transactionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const errorMessage = document.getElementById('errorMessage');
+            const resultCard = document.getElementById('resultCard');
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Đang phân tích...';
+            errorMessage.style.display = 'none';
+            resultCard.classList.remove('show');
+            
+            const formData = {
+                Amount: parseFloat(document.getElementById('Amount').value),
+                Channel: document.getElementById('Channel').value,
+                Device: document.getElementById('Device').value,
+                MerchantCategory: document.getElementById('MerchantCategory').value,
+                City: document.getElementById('City').value,
+                Country: document.getElementById('Country').value,
+                CardPresent: parseInt(document.getElementById('CardPresent').value)
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Yêu cầu API thất bại');
+                }
+                
+                const result = await response.json();
+                displayResult(result);
+                
+            } catch (error) {
+                errorMessage.textContent = `Lỗi: ${error.message}`;
+                errorMessage.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🔍 Phân tích giao dịch';
+            }
+        });
+        
+        function displayResult(result) {
+            const resultCard = document.getElementById('resultCard');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultDesc = document.getElementById('resultDesc');
+            const errorValue = document.getElementById('errorValue');
+            const thresholdValue = document.getElementById('thresholdValue');
+            const confidenceValue = document.getElementById('confidenceValue');
+            const confidenceFill = document.getElementById('confidenceFill');
+            
+            if (result.is_fraud) {
+                resultIcon.textContent = '⚠️';
+                resultIcon.className = 'result-icon result-fraud';
+                resultTitle.textContent = 'GIAO DỊCH NGHI NGỜ';
+                resultTitle.style.color = '#ff4757';
+                resultDesc.textContent = 'Giao dịch này có mẫu bất thường và lệch đáng kể so với hành vi bình thường.';
+                confidenceFill.style.background = 'linear-gradient(90deg, #ff4757, #ff6b81)';
+            } else {
+                resultIcon.textContent = '✅';
+                resultIcon.className = 'result-icon result-normal';
+                resultTitle.textContent = 'GIAO DỊCH BÌNH THƯỜNG';
+                resultTitle.style.color = '#2ed573';
+                resultDesc.textContent = 'Giao dịch này có dấu hiệu phù hợp với các mẫu bình thường.';
+                confidenceFill.style.background = 'linear-gradient(90deg, #2ed573, #7bed9f)';
+            }
+            
+            errorValue.textContent = result.reconstruction_error.toFixed(4);
+            thresholdValue.textContent = result.threshold.toFixed(4);
+            confidenceValue.textContent = (result.confidence * 100).toFixed(1) + '%';
+            confidenceFill.style.width = (result.confidence * 100) + '%';
+            
+            resultCard.classList.add('show');
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
